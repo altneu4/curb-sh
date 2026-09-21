@@ -82,8 +82,19 @@ groups always report a fixed channel count. Field meanings: `t` (sample
 level) = Unix timestamp, `p` = period in seconds; `t`/`f`/`tg`/`v`/`ts` at
 the group level = apparent power (kVA), line frequency (Hz), true power
 (kW), voltage (V RMS), true power sum (kW); `i`/`w`/`var`/`p` at the circuit
-level = current (A RMS), real power (kWh over the period), reactive power
-(kVARh), power factor.
+level = current (A RMS), real (true) power in watts, reactive power (VAR),
+power factor.
+
+`w` is read straight off the metering chip's active-energy accumulator
+(`watthr` in `sampler.lua`, named for the chip's internal register but
+calibrated here to average power over the sample's accumulation window, in
+watts) -- it's true power (V x I x cos(phase)), not apparent power (V x I),
+and the chip computes that directly in hardware rather than us deriving it.
+That means `power_factor` is already reflected in `watts` by the time it
+reaches this receiver; the kWh/cost math in the Grafana dashboards
+(`SUM(watts * dt_seconds)`, see `grafana/dashboards/*.json`) correctly does
+not multiply by `power_factor` again -- doing so would apply the correction
+twice.
 
 Expected response: `200` with a JSON body containing a `messages` count
 (how many hub messages are queued for the device -- see below). Any other
