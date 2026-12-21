@@ -13,6 +13,7 @@ the other two are safe stubs -- see their docstrings for why.
 
 import logging
 import os
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.responses import JSONResponse
@@ -27,18 +28,23 @@ logger = logging.getLogger("curb-receiver")
 
 VERIFY_CRC = os.environ.get("CURB_VERIFY_CRC", "false").strip().lower() in ("1", "true", "yes")
 
-app = FastAPI(title="curb-selfhosted receiver")
 
-
-@app.on_event("startup")
-async def startup() -> None:
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # lifespan= rather than @app.on_event("startup"/"shutdown"): on_event has
+    # been deprecated since FastAPI 0.93 and Starlette 1.x removed it outright,
+    # so newer FastAPI releases (which pull in Starlette 1.x) can't be relied
+    # on to keep it working. lifespan= works on every version this repo has
+    # pinned, old and new.
     await init_pool()
     logger.info("DB pool ready (CURB_VERIFY_CRC=%s)", VERIFY_CRC)
+    try:
+        yield
+    finally:
+        await close_pool()
 
 
-@app.on_event("shutdown")
-async def shutdown() -> None:
-    await close_pool()
+app = FastAPI(title="curb-selfhosted receiver", lifespan=lifespan)
 
 
 @app.get("/healthz")
