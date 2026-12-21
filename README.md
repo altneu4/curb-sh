@@ -92,6 +92,29 @@ The `/v3/hub_config` and `/v3/messages` endpoints are intentionally stubbed
 to never let this platform push config or trigger a reboot/update on your
 device -- see `docs/PROTOCOL.md` for why.
 
+## Tests and dependency updates
+
+Every pull request runs `.github/workflows/ci.yml`, including the ones
+Renovate opens for dependency bumps. Two checks:
+
+- **unit** -- receiver protocol and HTTP tests (`receiver/tests`),
+  config-portal form handling (`config-portal/tests`), and a JSON parse of
+  each dashboard. Fast, no Docker.
+- **stack** -- builds every image, starts the whole stack from an empty
+  database, and runs `scripts/ci_smoke.py`: posts samples in the device's
+  real wire format, checks circuit auto-discovery, saves through the portal,
+  confirms Postgres still refuses the `circuit_portal` role anything outside
+  its four columns, and runs every dashboard query with a known-answer check
+  on the kWh and cost math.
+
+To run the unit tests locally: `cd receiver && pip install -r
+requirements-dev.txt && pytest`, and the same in `config-portal`. The smoke
+test runs against any local `docker compose up` stack (it adds a throwaway
+`CI-SMOKE-0001` device, so don't point it at your real deployment).
+
+Make both checks required on `main` (repo Settings -> Rules -> Rulesets, or
+Branches -> branch protection) so a red PR can't be merged by accident.
+
 ## License
 
 MIT -- see [`LICENSE`](LICENSE).

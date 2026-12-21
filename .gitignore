@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 data/
 *.log
+ci-data/
+.pytest_cache/
