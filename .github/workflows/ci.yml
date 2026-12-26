@@ -13,7 +13,7 @@
 #          runs every Grafana dashboard query against the real schema with a
 #          known-answer check on the kWh/cost math.
 #
-# Make both checks required on main (Settings -> Branches / Rulesets) so a
+# Make the ci-ok check required on main (Settings -> Branches / Rulesets) so a
 # red PR can't be merged by accident -- see the README's CI section.
 
 name: CI
@@ -23,12 +23,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: "41 10 * * 1"  # Mondays: every job, lint over every file (reports only)
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -106,3 +108,33 @@ jobs:
       - name: Tear down
         if: always()
         run: docker compose down -v
+
+  basics:
+    uses: altneu4/ci-workflows/.github/workflows/basics.yml@v1
+
+  python:
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [receiver, config-portal]
+    uses: altneu4/ci-workflows/.github/workflows/python.yml@v1
+    with:
+      working-directory: ${{ matrix.project }}
+      python-version: "3.12"
+      tests: false  # the unit job runs the tests
+
+  docker:
+    uses: altneu4/ci-workflows/.github/workflows/docker.yml@v1
+
+  ci-ok:
+    name: ci-ok
+    if: always()
+    needs: [unit, stack, basics, python, docker]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Every job passed or was skipped
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if grep -qE '"(failure|cancelled)"' <<<"$RESULTS"; then exit 1; fi
