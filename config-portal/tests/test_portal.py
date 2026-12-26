@@ -79,8 +79,8 @@ def test_index_renders_one_form_per_row_with_correct_checkboxes(client):
     checked = [line for line in html.splitlines() if "checkbox" in line and "checked" in line]
     # Row 1 has only 240V set, row 2 has only Inverted set.
     assert len(checked) == 2
-    assert any("is_240v_single_clamp" in l and 'form="row-1"' in l for l in checked)
-    assert any("invert_display" in l and 'form="row-2"' in l for l in checked)
+    assert any("is_240v_single_clamp" in line and 'form="row-1"' in line for line in checked)
+    assert any("invert_display" in line and 'form="row-2"' in line for line in checked)
 
 
 def test_save_sets_all_four_fields_and_commits(client):
