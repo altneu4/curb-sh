@@ -1,0 +1,4 @@
+# Review requests: GitHub asks these owners to review every PR that changes a matching path.
+# It never requests the PR's own author, so this covers PRs from the agent's GitHub App
+# (cld-dev-agent) and Renovate. Rulesets don't require code-owner approval; the owner merges.
+* @altneu4
